@@ -7,6 +7,20 @@ from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 from src.models import make_model, sample_params
 
 
+# Structural interpretability, reported next to performance:
+# n_terms = nonzero coefficients (LR), leaves (tree), shape functions (EBM), total leaves over all trees (XGBoost)
+# interaction_order = highest number of features one term/path can combine (tree and XGBoost: depth)
+def structure_stats(name, model):
+	if name == "logistic":
+		return {"n_terms": int(np.count_nonzero(model[-1].coef_)), "interaction_order": 1}
+	if name == "tree":
+		return {"n_terms": int(model.get_n_leaves()), "interaction_order": int(model.get_depth())}
+	if name in ("ebm", "ebm_pairwise"):
+		return {"n_terms": len(model.term_features_), "interaction_order": max(len(term) for term in model.term_features_)}
+	trees = model.get_booster().get_dump()
+	return {"n_terms": sum(tree.count("leaf=") for tree in trees), "interaction_order": int(model.get_params()["max_depth"])}
+
+
 def evaluate_model(name, data, splits, seed=42, budget=30):
 	X, y, y_clean = data["X"], data["y"], data["y_clean"]
 	train, val, test = (splits[key] for key in ("train", "val", "test"))
@@ -40,5 +54,6 @@ def evaluate_model(name, data, splits, seed=42, budget=30):
 		"test_auc_clean": roc_auc_score(y_clean[test], test_prob),
 		"oracle_auc_clean": roc_auc_score(y_clean[test], data["probabilities"][test]),
 		"fit_seconds": fit_seconds,  # whole search, not one fit
-		"params": json.dumps(params)
+		"params": json.dumps(params),
+		**structure_stats(name, model)
 	}
