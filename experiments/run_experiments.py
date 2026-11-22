@@ -22,20 +22,24 @@ def run_experiments(seeds=5, n_samples=5000, structures=STRUCTURES, noises=(0.0,
 					metrics = evaluate_model(name, data, splits, seed)
 					results.append({"seed": seed, "structure": structure, "label_noise": noise, **metrics})
 	results = pd.DataFrame(results)
-	baseline = results.loc[results["model"] == "xgboost", ["seed", "structure", "label_noise", "test_auc"]]
-	results = results.merge(baseline.rename(columns={"test_auc": "xgboost_auc"}), on=["seed", "structure", "label_noise"], how="left")
+	baseline = results.loc[results["model"] == "xgboost", ["seed", "structure", "label_noise", "test_auc", "test_auc_clean"]]
+	baseline = baseline.rename(columns={"test_auc": "xgboost_auc", "test_auc_clean": "xgboost_auc_clean"})
+	results = results.merge(baseline, on=["seed", "structure", "label_noise"], how="left")
 	results["gap_xgboost"] = results["xgboost_auc"] - results["test_auc"]
+	results["gap_xgboost_clean"] = results["xgboost_auc_clean"] - results["test_auc_clean"]
 	return results
 
 
 def summarize(results):
 	summary = results.groupby(["structure", "label_noise", "model"]).agg(
 		auc_mean=("test_auc", "mean"), auc_std=("test_auc", "std"),
-		gap_mean=("gap_xgboost", "mean"), gap_std=("gap_xgboost", "std"), n=("test_auc", "size")
+		gap_mean=("gap_xgboost", "mean"), gap_std=("gap_xgboost", "std"),
+		gap_clean_mean=("gap_xgboost_clean", "mean"), gap_clean_std=("gap_xgboost_clean", "std"), n=("test_auc", "size")
 	)
 	margin = t.ppf(0.975, summary["n"] - 1) / np.sqrt(summary["n"])
 	summary["auc_ci95"] = summary["auc_std"] * margin
 	summary["gap_ci95"] = summary["gap_std"] * margin
+	summary["gap_clean_ci95"] = summary["gap_clean_std"] * margin
 	return summary.reset_index()
 
 

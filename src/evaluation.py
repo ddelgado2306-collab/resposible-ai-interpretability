@@ -6,7 +6,7 @@ from src.models import make_model
 
 
 def evaluate_model(name, data, splits, seed=42):
-	X, y = data["X"], data["y"]
+	X, y, y_clean = data["X"], data["y"], data["y_clean"]
 	train, val, test = (splits[key] for key in ("train", "val", "test"))
 	model = make_model(name, seed)
 
@@ -26,5 +26,9 @@ def evaluate_model(name, data, splits, seed=42):
 		"balanced_accuracy": balanced_accuracy_score(y[test], test_prob >= 0.5),
 		"oracle_auc": oracle_auc,
 		"oracle_gap": oracle_auc - test_auc,
+		# label flips shrink every AUC gap by (1 - 2 * noise) on their own, so for H3 we also
+		# score against the labels before flipping (the models themselves only ever see noisy ones)
+		"test_auc_clean": roc_auc_score(y_clean[test], test_prob),
+		"oracle_auc_clean": roc_auc_score(y_clean[test], data["probabilities"][test]),
 		"fit_seconds": fit_seconds
 	}

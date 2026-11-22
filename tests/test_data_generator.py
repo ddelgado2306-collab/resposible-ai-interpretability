@@ -36,6 +36,7 @@ def test_label_noise():
 	clean = generate_dataset(n_samples=10000, label_noise=0)
 	noisy = generate_dataset(n_samples=10000, label_noise=0.2)
 	assert 0.18 < np.mean(clean["y"] != noisy["y"]) < 0.22
+	assert np.array_equal(noisy["y_clean"], clean["y"])
 	assert np.allclose(noisy["probabilities"], 0.2 + 0.6 * expit(noisy["logits"]))
 
 

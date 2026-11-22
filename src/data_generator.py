@@ -37,9 +37,10 @@ def generate_dataset(structure="linear", n_samples=5000, n_features=10, label_no
 
 	logits = standardize(signal) * logit_std
 	p = expit(logits)
-	y = rng.binomial(1, p) ^ (rng.random(n_samples) < label_noise)
+	y_clean = rng.binomial(1, p)
+	y = y_clean ^ (rng.random(n_samples) < label_noise)
 	p = label_noise + (1 - 2 * label_noise) * p
-	return {"X": X, "y": y, "logits": logits, "probabilities": p}
+	return {"X": X, "y": y, "y_clean": y_clean, "logits": logits, "probabilities": p}
 
 # Create the train/val/eval split
 def split_indices(y, val_size=0.2, test_size=0.2, seed=42):
