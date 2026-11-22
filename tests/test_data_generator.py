@@ -7,7 +7,7 @@ from src.data_generator import generate_dataset, split_indices
 
 # tests created with Chat GPT
 
-@pytest.mark.parametrize("structure", ["linear", "additive", "pairwise", "higher_order"])
+@pytest.mark.parametrize("structure", ["linear", "additive", "pairwise", "higher_order", "pairwise_pure", "higher_order_pure"])
 def test_dataset_properties(structure):
 	data = generate_dataset(structure=structure)
 	assert data["X"].shape == (5000, 10)
@@ -15,6 +15,13 @@ def test_dataset_properties(structure):
 	assert 0.45 < data["y"].mean() < 0.55
 	assert np.isclose(data["logits"].std(), 1.5)
 	assert 0.7 < roc_auc_score(data["y"], data["probabilities"]) < 1
+
+
+def test_interaction_share():
+	data = generate_dataset(structure="pairwise", n_samples=20000, interaction_share=0.3)
+	X = data["X"]
+	interactions = X[:, 0] * X[:, 1] + X[:, 2] * X[:, 3] + X[:, 4] * X[:, 5]
+	assert abs(np.corrcoef(data["logits"], interactions)[0, 1] ** 2 - 0.3) < 0.02
 
 
 def test_reproducibility():

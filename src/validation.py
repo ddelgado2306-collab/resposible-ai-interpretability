@@ -6,6 +6,8 @@ from src.data_generator import generate_dataset, split_indices
 
 
 STRUCTURES = ("linear", "additive", "pairwise", "higher_order")
+# the original interaction-only tasks, kept as an optional stress test
+STRESS_STRUCTURES = ("pairwise_pure", "higher_order_pure")
 
 
 def validate_dataset(structure, label_noise=0.0, seed=42, n_samples=5000, logit_std=1.5):
