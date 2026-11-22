@@ -11,7 +11,7 @@ from src.models import MODELS
 from src.validation import STRUCTURES
 
 
-def run_experiments(seeds=5, n_samples=5000, structures=STRUCTURES, noises=(0.0, 0.1, 0.2), models=MODELS):
+def run_experiments(seeds=5, n_samples=5000, structures=STRUCTURES, noises=(0.0, 0.1, 0.2), models=MODELS, budget=30):
 	results = []
 	for seed in range(seeds):
 		for structure in structures:
@@ -19,7 +19,7 @@ def run_experiments(seeds=5, n_samples=5000, structures=STRUCTURES, noises=(0.0,
 				data = generate_dataset(structure=structure, n_samples=n_samples, label_noise=noise, seed=seed)
 				splits = split_indices(data["y"], seed=seed)
 				for name in models:
-					metrics = evaluate_model(name, data, splits, seed)
+					metrics = evaluate_model(name, data, splits, seed, budget)
 					results.append({"seed": seed, "structure": structure, "label_noise": noise, **metrics})
 	results = pd.DataFrame(results)
 	baseline = results.loc[results["model"] == "xgboost", ["seed", "structure", "label_noise", "test_auc", "test_auc_clean"]]
@@ -50,10 +50,11 @@ if __name__ == "__main__":
 	parser.add_argument("--structures", nargs="+", choices=STRUCTURES, default=STRUCTURES)
 	parser.add_argument("--noises", nargs="+", type=float, default=[0.0, 0.1, 0.2])
 	parser.add_argument("--models", nargs="+", choices=MODELS, default=MODELS)
+	parser.add_argument("--budget", type=int, default=30, help="random-search configs per model (0 = default settings)")
 	parser.add_argument("--output", type=Path, default=Path("results/experiments.csv"))
 	args = parser.parse_args()
 
-	results = run_experiments(args.seeds, args.samples, args.structures, args.noises, args.models)
+	results = run_experiments(args.seeds, args.samples, args.structures, args.noises, args.models, args.budget)
 	args.output.parent.mkdir(parents=True, exist_ok=True)
 	results.to_csv(args.output, index=False)
 	summary = summarize(results)
