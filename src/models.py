@@ -37,5 +37,5 @@ def make_model(name, seed=42, **params):
 		return ExplainableBoostingClassifier(interactions=0 if name == "ebm" else 10, outer_bags=4, n_jobs=1, random_state=seed, **params)
 	if name == "xgboost":
 		params = {"n_estimators": 300, "max_depth": 3, "learning_rate": 0.05, **params}
-		return XGBClassifier(tree_method="hist", n_jobs=2, random_state=seed, eval_metric="logloss", **params)
+		return XGBClassifier(tree_method="hist", n_jobs=1, random_state=seed, eval_metric="logloss", **params)
 	raise ValueError(f"Unknown model: {name}")

@@ -31,7 +31,7 @@ def validate_dataset(structure, label_noise=0.0, seed=42, n_samples=5000, logit_
 	return results
 
 
-def validate_all(seeds=range(5), label_noises=(0.0, 0.1, 0.2), n_samples=5000):
+def validate_all(seeds=range(10), label_noises=(0.0, 0.1, 0.2), n_samples=10000):
 	return pd.DataFrame([
 		validate_dataset(structure, noise, seed, n_samples)
 		for structure in STRUCTURES for noise in label_noises for seed in seeds
