@@ -7,9 +7,9 @@ from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 from src.models import make_model, sample_params
 
 
-# Structural interpretability, reported next to performance:
-# n_terms = nonzero coefficients (LR), leaves (tree), shape functions (EBM), total leaves over all trees (XGBoost)
-# interaction_order = highest number of features one term/path can combine (tree and XGBoost: depth)
+# Model-specific structural descriptors, not a common numerical interpretability score.
+# n_terms = coefficients (LR), leaves (tree), functions (EBM), total leaves (XGBoost).
+# interaction_order = term order for additive models, path-depth upper bound for trees.
 def structure_stats(name, model):
 	if name == "logistic":
 		return {"n_terms": int(np.count_nonzero(model[-1].coef_)), "interaction_order": 1}

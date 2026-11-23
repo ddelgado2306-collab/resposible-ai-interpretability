@@ -14,7 +14,7 @@ from src.validation import STRESS_STRUCTURES, STRUCTURES
 
 def run_scenario(seed, structure, noise, n_samples, models, budget):
 	data = generate_dataset(structure=structure, n_samples=n_samples, label_noise=noise, seed=seed)
-	splits = split_indices(data["y"], seed=seed)
+	splits = split_indices(data["y_clean"], seed=seed)
 	return [{"seed": seed, "structure": structure, "label_noise": noise, **evaluate_model(name, data, splits, seed, budget)} for name in models]
 
 

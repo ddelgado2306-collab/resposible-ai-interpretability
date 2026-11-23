@@ -6,12 +6,10 @@ import pandas as pd
 from scipy.stats import t
 
 
-# most constrained first, XGBoost is the fallback
+# Assumed transparency order, not a measured or universal interpretability ranking.
 LADDER = ("logistic", "tree", "ebm", "ebm_pairwise")
 
 
-# Interpretable-first selection: go up the ladder and take the first model whose validation AUC is
-# within `tolerance` of XGBoost's. Only validation numbers are used to choose, test is only for scoring.
 def select(runs, tolerance=0.02):
 	target = runs.loc["xgboost", "val_auc"] - tolerance
 	return next((name for name in LADDER if runs.loc[name, "val_auc"] >= target), "xgboost")
@@ -23,11 +21,15 @@ def evaluate_selection(results, tolerance=0.02):
 		runs = runs.set_index("model")
 		choice = select(runs, tolerance)
 		picked, xgb = runs.loc[choice], runs.loc["xgboost"]
+		interpretable = choice != "xgboost"
+		cost = xgb["test_auc"] - picked["test_auc"]
+		cost_clean = xgb["test_auc_clean"] - picked["test_auc_clean"]
 		rows.append({
-			"seed": seed, "structure": structure, "label_noise": noise, "selected": choice,
-			"test_auc": picked["test_auc"],
-			"cost": xgb["test_auc"] - picked["test_auc"],  # test AUC given up vs always using XGBoost
-			"cost_clean": xgb["test_auc_clean"] - picked["test_auc_clean"],
+			"seed": seed, "structure": structure, "label_noise": noise, "tolerance": tolerance, "selected": choice,
+			"selected_interpretable": interpretable,
+			"test_auc": picked["test_auc"], "cost": cost, "cost_clean": cost_clean,
+			"test_within_tolerance": float(cost <= tolerance + 1e-12) if interpretable else np.nan,
+			"test_within_tolerance_clean": float(cost_clean <= tolerance + 1e-12) if interpretable else np.nan,
 			"n_terms": picked["n_terms"], "interaction_order": picked["interaction_order"]
 		})
 	return pd.DataFrame(rows)
@@ -38,7 +40,9 @@ def summarize_selection(selection):
 		picks=("selected", lambda s: ", ".join(f"{name} {count}" for name, count in s.value_counts().items())),
 		cost_mean=("cost", "mean"), cost_std=("cost", "std"),
 		cost_clean_mean=("cost_clean", "mean"), cost_clean_std=("cost_clean", "std"),
-		n_terms=("n_terms", "mean"), n=("cost", "size")
+		interpretable_n=("selected_interpretable", "sum"), interpretable_share=("selected_interpretable", "mean"),
+		test_pass_n=("test_within_tolerance", "sum"), test_pass_rate=("test_within_tolerance", "mean"),
+		test_pass_rate_clean=("test_within_tolerance_clean", "mean"), n=("cost", "size")
 	)
 	margin = t.ppf(0.975, summary["n"] - 1) / np.sqrt(summary["n"])
 	summary["cost_ci95"] = summary["cost_std"] * margin
@@ -46,7 +50,6 @@ def summarize_selection(selection):
 	return summary.drop(columns=["cost_std", "cost_clean_std"]).reset_index()
 
 
-# the tolerance is the knob between interpretability and performance, so show what each setting costs
 def tolerance_sweep(results, tolerances=(0.0, 0.005, 0.01, 0.02, 0.03, 0.05)):
 	rows = []
 	for tolerance in tolerances:
@@ -54,7 +57,9 @@ def tolerance_sweep(results, tolerances=(0.0, 0.005, 0.01, 0.02, 0.03, 0.05)):
 		per_scenario = selection.groupby(["structure", "label_noise"])["cost_clean"].mean()
 		rows.append({
 			"tolerance": tolerance,
-			"interpretable_share": (selection["selected"] != "xgboost").mean(),
+			"interpretable_share": selection["selected_interpretable"].mean(),
+			"test_pass_rate": selection["test_within_tolerance"].mean(),
+			"test_pass_rate_clean": selection["test_within_tolerance_clean"].mean(),
 			"mean_cost_clean": selection["cost_clean"].mean(),
 			"worst_scenario_cost_clean": per_scenario.max()
 		})
