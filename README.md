@@ -32,3 +32,16 @@ The interpretable-first selection policy uses the **assumed**, fixed order `logi
 For each seed, structure, and noise level, select the first model in the assumed ladder whose **validation** AUC is within `tolerance` (default `0.02`) of XGBoost's validation AUC; otherwise use XGBoost. The test set is used only after selection. The test criterion is `AUC_XGBoost,test - AUC_selected,test <= tolerance`.
 
 Selection summaries report both the fraction of runs choosing an interpretable model (`interpretable_share`) and the fraction **of those interpretable selections** that meet the tolerance on the held-out test set (`test_pass_rate`). `test_pass_rate_clean` measures the same condition with clean test labels. If no interpretable model is selected, these conditional rates are undefined (NaN), not 100%. This avoids counting an XGBoost fallback as a successful interpretable selection. Test-set success rates are descriptive, not statistical guarantees of future performance.
+
+
+# Final run parameters
+
+Parameter	| Final configuration
+Samples per dataset |	10,000
+Seeds |	10
+Structures |	4
+Label-noise levels	| 0%, 10%, 20%
+Models |	5 configurations
+Hyperparameter budget |	30 candidates
+Selection tolerance |	0.02 AUC
+Data splits |	Fixed across noise levels
